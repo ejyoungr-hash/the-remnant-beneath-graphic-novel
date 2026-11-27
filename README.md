@@ -8,4 +8,4 @@ Ten heroes. Four keys. One knight who has waited a thousand years.
 
 Storyline in progress. The novel follows all ten heroes: swordsman Cassian and Lyra, spear wanderer Corin and Wren, bow scout Thorne and Aria, mage Alaric and Selene, guardian Gareth and Freya.
 
-Read the storyline: [STORYLINE.md](STORYLINE.md) — prologue plus 10 chapters. Ten embers, fragments of one light, one per hero (approved Nov 27, 2026).
+Read the storyline: [STORYLINE.md](STORYLINE.md) — prologue plus 10 chapters. One hero leads, Cassian, with Wren, Aria, Alaric, and Freya meeting up along the way (approved Nov 27, 2026).
