@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>The Remnant Beneath — Mobile Reader</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #0a0f1e;
+        --bg-deep: #070b16;
+        --panel-border: #e8e0c8;
+        --cream: #e8e0c8;
+        --cream-dim: #b9b198;
+        --gold: #e8c96a;
+        --cap-bg: #fdf6da;
+        --cap-ink: #17130a;
+        --bar-bg: #111830;
+        --bar-line: #2a3358;
+        --btn-bg: #1a2242;
+        --btn-ink: #e8e0c8;
+        --cap-size: 1.125rem;
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg-deep);
+        color: var(--cream);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      .column {
+        max-width: 640px;
+        margin: 0 auto;
+        background: var(--bg);
+        min-height: 100vh;
+        box-shadow: 0 0 0 1px #1c2447;
+        transition: max-width .25s ease;
+      }
+      body[data-view="original"] .column { max-width: 1024px; }
+
+      /* ---------- header ---------- */
+      header.book-head {
+        padding: 26px 20px 18px;
+        text-align: center;
+        border-bottom: 1px solid var(--bar-line);
+      }
+      .book-name {
+        font-family: "EB Garamond", Georgia, serif;
+        font-weight: 700;
+        letter-spacing: .22em;
+        font-size: .95rem;
+        color: var(--gold);
+        margin: 0 0 8px;
+      }
+      h1 {
+        font-family: "EB Garamond", Georgia, serif;
+        font-weight: 600;
+        font-size: 2rem;
+        line-height: 1.15;
+        margin: 0 0 6px;
+        color: var(--cream);
+      }
+      .page-line {
+        margin: 0;
+        color: var(--cream-dim);
+        font-size: .95rem;
+      }
+      .page-line strong { color: var(--cream); font-weight: 600; }
+      .version-link {
+        margin: 10px 0 0;
+        font-size: .88rem;
+      }
+      .version-link a { color: var(--gold); }
+
+      /* ---------- control bar ---------- */
+      .controls {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--bar-bg);
+        border-bottom: 1px solid var(--bar-line);
+        padding: 10px 14px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .seg {
+        display: flex;
+        background: var(--bg-deep);
+        border: 1px solid var(--bar-line);
+        border-radius: 10px;
+        padding: 3px;
+        gap: 3px;
+      }
+      .seg button {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--cream-dim);
+        font: inherit;
+        font-size: .92rem;
+        font-weight: 600;
+        min-height: 40px;
+        padding: 8px 14px;
+        border-radius: 7px;
+        cursor: pointer;
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--gold);
+        color: #221a05;
+      }
+      button:focus-visible, select:focus-visible, a:focus-visible {
+        outline: 2px solid var(--gold);
+        outline-offset: 2px;
+      }
+      .size-group, .page-nav {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .size-group .lbl, .page-nav .lbl {
+        font-size: .82rem;
+        color: var(--cream-dim);
+        margin-right: 2px;
+      }
+      .size-group button, .page-nav button {
+        appearance: none;
+        border: 1px solid var(--bar-line);
+        background: var(--btn-bg);
+        color: var(--btn-ink);
+        font: inherit;
+        font-weight: 700;
+        min-width: 44px;
+        min-height: 40px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .size-group button[aria-pressed="true"] {
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+      .page-nav button { font-size: .92rem; padding: 6px 14px; }
+      .page-nav button:disabled, .size-group button:disabled { opacity: .35; cursor: default; }
+      .page-nav select {
+        appearance: none;
+        border: 1px solid var(--bar-line);
+        background: var(--btn-bg);
+        color: var(--btn-ink);
+        font: inherit;
+        font-size: .92rem;
+        font-weight: 600;
+        min-height: 40px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .size-s { font-size: .8rem; }
+      .size-m { font-size: 1rem; }
+      .size-l { font-size: 1.25rem; }
+
+      /* ---------- mobile view ---------- */
+      main { padding: 18px 14px 8px; }
+      figure.panel {
+        margin: 0 0 22px;
+      }
+      .crop {
+        position: relative;
+        overflow: hidden;
+        border: 3px solid var(--panel-border);
+        border-bottom: none;
+        background: #000;
+      }
+      .crop img {
+        position: absolute;
+        display: block;
+        max-width: none;
+        height: auto;
+      }
+      figcaption {
+        background: var(--cap-bg);
+        color: var(--cap-ink);
+        border: 3px solid var(--panel-border);
+        padding: 14px 16px 16px;
+        font-size: var(--cap-size);
+        line-height: 1.62;
+        font-weight: 550;
+      }
+      .loading, .load-error {
+        text-align: center;
+        color: var(--cream-dim);
+        font-size: .95rem;
+        padding: 40px 10px;
+        line-height: 1.6;
+      }
+      .end-mark {
+        text-align: center;
+        color: var(--cream-dim);
+        font-family: "EB Garamond", Georgia, serif;
+        font-style: italic;
+        font-size: 1.05rem;
+        margin: 26px 0 6px;
+      }
+      .end-mark::before, .end-mark::after {
+        content: "·";
+        color: var(--gold);
+        margin: 0 10px;
+        font-style: normal;
+      }
+
+      /* ---------- original view ---------- */
+      .old-note {
+        color: var(--cream-dim);
+        font-size: .95rem;
+        line-height: 1.55;
+        margin: 0 0 12px;
+      }
+      .old-frame {
+        border: 3px solid var(--panel-border);
+        overflow: auto;
+        background: #fff;
+        -webkit-overflow-scrolling: touch;
+      }
+      .old-frame img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .old-frame.zoomed img { width: 220%; max-width: none; }
+      .zoom-row {
+        display: flex;
+        gap: 8px;
+        margin: 0 0 12px;
+      }
+      .zoom-row button {
+        appearance: none;
+        border: 1px solid var(--bar-line);
+        background: var(--btn-bg);
+        color: var(--btn-ink);
+        font: inherit;
+        font-size: .92rem;
+        font-weight: 600;
+        min-height: 40px;
+        padding: 8px 16px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .zoom-row button[aria-pressed="true"] {
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+      [hidden] { display: none !important; }
+
+      /* ---------- bottom pager ---------- */
+      .pager {
+        display: flex;
+        gap: 10px;
+        margin: 10px 14px 0;
+      }
+      .pager button {
+        appearance: none;
+        flex: 1;
+        border: 1px solid var(--bar-line);
+        background: var(--btn-bg);
+        color: var(--btn-ink);
+        font: inherit;
+        font-size: 1rem;
+        font-weight: 600;
+        min-height: 48px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      .pager button:disabled { opacity: .35; cursor: default; }
+
+      /* ---------- about the views ---------- */
+      section.changes {
+        margin: 26px 14px 0;
+        border-top: 1px solid var(--bar-line);
+        padding: 20px 6px 6px;
+      }
+      section.changes h2 {
+        font-family: "EB Garamond", Georgia, serif;
+        font-size: 1.35rem;
+        font-weight: 600;
+        margin: 0 0 12px;
+        color: var(--cream);
+      }
+      section.changes ul {
+        margin: 0;
+        padding-left: 20px;
+        color: var(--cream-dim);
+        line-height: 1.6;
+        font-size: .98rem;
+      }
+      section.changes li { margin-bottom: 8px; }
+      section.changes li strong { color: var(--cream); font-weight: 600; }
+      footer {
+        padding: 18px 20px 30px;
+        text-align: center;
+        color: var(--cream-dim);
+        font-size: .88rem;
+        line-height: 1.55;
+      }
+      footer a { color: var(--gold); }
+      footer .views { margin: 10px 0 0; font-size: .8rem; color: #8f8a76; }
+      @media (max-width: 380px) {
+        h1 { font-size: 1.7rem; }
+        .controls { justify-content: center; }
+      }
+    </style>
+  </head>
+  <body data-view="mobile">
+    <div class="column">
+      <header class="book-head">
+        <p class="book-name">The Remnant Beneath — Mobile Reader</p>
+        <h1 id="chapter-title">Prologue: The Old World</h1>
+        <p class="page-line"><strong id="page-now">Page 1</strong> of 200</p>
+        <p class="version-link"><a href="../index.html">Desktop version</a></p>
+      </header>
+
+      <div class="controls" role="group" aria-label="Reading controls">
+        <div class="seg" role="group" aria-label="Choose view">
+          <button id="btn-mobile" type="button" aria-pressed="true">Mobile</button>
+          <button id="btn-original" type="button" aria-pressed="false">Original</button>
+        </div>
+        <div class="page-nav" role="group" aria-label="Choose page">
+          <button id="nav-prev" type="button" aria-label="Previous page">&larr; Prev</button>
+          <select id="page-select" aria-label="Jump to page"></select>
+          <button id="nav-next" type="button" aria-label="Next page">Next &rarr;</button>
+        </div>
+        <div class="size-group" id="size-group">
+          <span class="lbl" id="size-lbl">Text size</span>
+          <button type="button" class="size-s" data-size="1rem" aria-pressed="false" aria-label="Small text">A</button>
+          <button type="button" class="size-m" data-size="1.125rem" aria-pressed="true" aria-label="Medium text">A</button>
+          <button type="button" class="size-l" data-size="1.3rem" aria-pressed="false" aria-label="Large text">A</button>
+        </div>
+      </div>
+
+      <main>
+        <!-- MOBILE VIEW: panels stacked full-width, words as real text -->
+        <div id="view-mobile"></div>
+
+        <!-- ORIGINAL VIEW: the whole page as a single picture, as printed -->
+        <div id="view-original" hidden>
+          <p class="old-note">Each page exactly as it stands in the book — one single picture, words and all. On a wide screen it reads at full size; the 2&times; zoom is there for a closer look.</p>
+          <div class="zoom-row" role="group" aria-label="Original page zoom">
+            <button id="zoom-fit" type="button" aria-pressed="true">Fit to screen</button>
+            <button id="zoom-2x" type="button" aria-pressed="false">Zoom 2&times;</button>
+          </div>
+          <div class="old-frame" id="old-frame"></div>
+        </div>
+
+        <p class="end-mark" id="end-mark">End of Page 1</p>
+      </main>
+
+      <nav class="pager" aria-label="Turn the page">
+        <button id="pager-prev" type="button">&larr; Previous page</button>
+        <button id="pager-next" type="button">Next page &rarr;</button>
+      </nav>
+
+      <section class="changes">
+        <h2>The two views</h2>
+        <ul>
+          <li><strong>Mobile view</strong> — each panel fills the width of your phone and they stack one under another, with the words as real text under each panel. They stay full size and sharp on any screen, and the A buttons above make them bigger or smaller.</li>
+          <li><strong>Original view</strong> — every page exactly as printed in the book, one picture per page. On a desktop or a wide screen this view opens on its own; on your phone the Mobile view does.</li>
+          <li><strong>Same art, same words.</strong> Nothing about the story or the pictures changes between the two — only how the page is put together.</li>
+        </ul>
+      </section>
+
+      <footer>
+        The Remnant Beneath — a graphic novel, all 200 pages.<br />
+        <a href="../index.html">Desktop version</a>
+        <p class="views">Views: <span id="view-count">&hellip;</span></p>
+      </footer>
+    </div>
+
+    <noscript><p style="text-align:center;padding:20px;">This reader needs JavaScript enabled.</p></noscript>
+
+    <script>
+      // Views counter (same counter as the main site).
+      (function () {
+        var el = document.getElementById('view-count');
+        if (!el) return;
+        var c = new AbortController();
+        var t = setTimeout(function () { c.abort(); }, 15000);
+        fetch('https://countapi.mileshilliard.com/api/v1/hit/ejyoungr-hash-the-remnant-beneath-graphic-novel', { signal: c.signal })
+          .then(function (r) { return r.json(); })
+          .then(function (d) { clearTimeout(t); el.textContent = Number(d.value).toLocaleString(); })
+          .catch(function () { clearTimeout(t); el.textContent = '\u2013'; });
+      })();
+
+      // The mobile reader reuses the page pictures already published on the
+      // main site: each page HTML embeds its picture as a data URI, and this
+      // reader fetches that page (same site, same origin) and pulls the
+      // picture out. Panels are shown by cropping that picture with CSS
+      // (the boxes in pages.json are the true panel rectangles from the
+      // book layout), and the words come from pages.json as real text.
+      var BOOK = [];
+      var cache = {}; // page file -> Promise<data URI>
+
+      function pageImage(pg) {
+        if (!cache[pg.file]) {
+          cache[pg.file] = fetch(pg.file)
+            .then(function (r) {
+              if (!r.ok) throw new Error('HTTP ' + r.status);
+              return r.text();
+            })
+            .then(function (html) {
+              var m = html.match(/<img[^>]+src="(data:image\/jpeg;base64,[^"]+)"/);
+              if (!m) throw new Error('no page image in ' + pg.file);
+              return m[1];
+            })
+            .catch(function (e) { delete cache[pg.file]; throw e; });
+        }
+        return cache[pg.file];
+      }
+
+      function cropEl(src, panel, pageH) {
+        // box: [x, y, w, h] in the 1600 x pageH page picture.
+        var box = panel.box;
+        var wrap = document.createElement('div');
+        wrap.className = 'crop';
+        wrap.style.aspectRatio = box[2] + ' / ' + box[3];
+        var img = document.createElement('img');
+        img.src = src;
+        img.alt = panel.alt;
+        img.decoding = 'async';
+        // Percentages: width/left resolve against the wrapper's width,
+        // top resolves against its height.
+        img.style.width = (1600 / box[2] * 100) + '%';
+        img.style.left = (-box[0] / box[2] * 100) + '%';
+        img.style.top = (-box[1] / box[3] * 100) + '%';
+        wrap.appendChild(img);
+        return wrap;
+      }
+
+      (function () {
+        var state = {
+          view: window.matchMedia('(min-width: 900px)').matches ? 'original' : 'mobile',
+          page: 1
+        };
+        var m = location.hash.match(/#p=(\d+)/);
+        if (m) state.page = Math.max(1, parseInt(m[1], 10));
+
+        var btnMobile = document.getElementById('btn-mobile');
+        var btnOriginal = document.getElementById('btn-original');
+        var viewMobile = document.getElementById('view-mobile');
+        var viewOriginal = document.getElementById('view-original');
+        var oldFrame = document.getElementById('old-frame');
+        var endMark = document.getElementById('end-mark');
+        var pageNow = document.getElementById('page-now');
+        var chapterTitle = document.getElementById('chapter-title');
+        var select = document.getElementById('page-select');
+        var sizeBtns = document.querySelectorAll('#size-group button');
+        var prevBtns = [document.getElementById('nav-prev'), document.getElementById('pager-prev')];
+        var nextBtns = [document.getElementById('nav-next'), document.getElementById('pager-next')];
+        var renderToken = 0;
+
+        function loadingEl() {
+          var p = document.createElement('p');
+          p.className = 'loading';
+          p.textContent = 'Loading page\u2026';
+          return p;
+        }
+
+        function errorEl() {
+          var p = document.createElement('p');
+          p.className = 'load-error';
+          p.textContent = 'This page did not load. Check your connection and try the next page, or come back and try again.';
+          return p;
+        }
+
+        function renderMobile(pg, src) {
+          viewMobile.textContent = '';
+          pg.panels.forEach(function (panel) {
+            var fig = document.createElement('figure');
+            fig.className = 'panel';
+            fig.appendChild(cropEl(src, panel, pg.h));
+            var cap = document.createElement('figcaption');
+            cap.textContent = panel.cap;
+            fig.appendChild(cap);
+            viewMobile.appendChild(fig);
+          });
+        }
+
+        function renderOriginal(pg, src) {
+          oldFrame.textContent = '';
+          var img = document.createElement('img');
+          img.src = src;
+          img.alt = pg.chapter + ' — Page ' + pg.local;
+          img.width = 1600;
+          img.height = pg.h;
+          img.decoding = 'async';
+          oldFrame.appendChild(img);
+          setZoom(false);
+        }
+
+        function preload(n) {
+          if (n < 1 || n > BOOK.length) return;
+          pageImage(BOOK[n - 1]).catch(function () {});
+        }
+
+        function render() {
+          var pg = BOOK[state.page - 1];
+          var isMobile = state.view === 'mobile';
+          document.body.setAttribute('data-view', state.view);
+          viewMobile.hidden = !isMobile;
+          viewOriginal.hidden = isMobile;
+          btnMobile.setAttribute('aria-pressed', String(isMobile));
+          btnOriginal.setAttribute('aria-pressed', String(!isMobile));
+          sizeBtns.forEach(function (b) { b.disabled = !isMobile; });
+          pageNow.textContent = 'Page ' + state.page;
+          chapterTitle.textContent = pg.chapter;
+          select.value = String(state.page);
+          endMark.textContent = pg.endText;
+          prevBtns.forEach(function (b) { b.disabled = state.page <= 1; });
+          nextBtns.forEach(function (b) { b.disabled = state.page >= BOOK.length; });
+          var token = ++renderToken;
+          if (isMobile) {
+            viewMobile.textContent = '';
+            viewMobile.appendChild(loadingEl());
+          } else {
+            oldFrame.textContent = '';
+            oldFrame.appendChild(loadingEl());
+          }
+          pageImage(pg).then(function (src) {
+            if (token !== renderToken) return;
+            if (isMobile) { renderMobile(pg, src); } else { renderOriginal(pg, src); }
+          }).catch(function () {
+            if (token !== renderToken) return;
+            var host = isMobile ? viewMobile : oldFrame;
+            host.textContent = '';
+            host.appendChild(errorEl());
+          });
+          preload(state.page + 1);
+        }
+
+        function goTo(n) {
+          state.page = Math.min(BOOK.length, Math.max(1, n));
+          try { history.replaceState(null, '', '#p=' + state.page); } catch (e) {}
+          render();
+          window.scrollTo({ top: 0 });
+        }
+
+        btnMobile.addEventListener('click', function () { state.view = 'mobile'; render(); });
+        btnOriginal.addEventListener('click', function () { state.view = 'original'; render(); });
+        prevBtns.forEach(function (b) { b.addEventListener('click', function () { goTo(state.page - 1); }); });
+        nextBtns.forEach(function (b) { b.addEventListener('click', function () { goTo(state.page + 1); }); });
+        select.addEventListener('change', function () { goTo(parseInt(select.value, 10)); });
+        document.addEventListener('keydown', function (e) {
+          if (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT')) return;
+          if (e.key === 'ArrowLeft') goTo(state.page - 1);
+          if (e.key === 'ArrowRight') goTo(state.page + 1);
+        });
+
+        sizeBtns.forEach(function (b) {
+          b.addEventListener('click', function () {
+            document.documentElement.style.setProperty('--cap-size', b.getAttribute('data-size'));
+            sizeBtns.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+          });
+        });
+
+        var zFit = document.getElementById('zoom-fit');
+        var z2x = document.getElementById('zoom-2x');
+        function setZoom(zoomed) {
+          oldFrame.classList.toggle('zoomed', zoomed);
+          zFit.setAttribute('aria-pressed', String(!zoomed));
+          z2x.setAttribute('aria-pressed', String(zoomed));
+          oldFrame.scrollLeft = 0;
+          oldFrame.scrollTop = 0;
+        }
+        zFit.addEventListener('click', function () { setZoom(false); });
+        z2x.addEventListener('click', function () { setZoom(true); });
+
+        fetch('pages.json')
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .then(function (pages) {
+            BOOK = pages;
+            BOOK.forEach(function (p, i) {
+              var opt = document.createElement('option');
+              opt.value = String(i + 1);
+              opt.textContent = p.short + ' · Page ' + p.local;
+              select.appendChild(opt);
+            });
+            if (state.page > BOOK.length) state.page = 1;
+            render();
+          })
+          .catch(function () {
+            viewMobile.textContent = '';
+            viewMobile.appendChild(errorEl());
+          });
+      })();
+    </script>
+  </body>
+</html>
