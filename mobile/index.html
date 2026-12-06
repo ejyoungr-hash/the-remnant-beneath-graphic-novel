@@ -166,6 +166,43 @@
       .size-m { font-size: 1rem; }
       .size-l { font-size: 1.25rem; }
 
+
+      /* ---------- narrator player ---------- */
+      .narrator {
+        flex: 1 1 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        justify-content: center;
+        border-top: 1px solid var(--bar-line);
+        padding-top: 10px;
+      }
+      .narrator button {
+        appearance: none;
+        border: 0;
+        background: var(--gold);
+        color: #221a05;
+        font: inherit;
+        font-size: .95rem;
+        font-weight: 700;
+        min-height: 44px;
+        padding: 8px 18px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .narrator button.secondary {
+        background: transparent;
+        color: var(--cream);
+        border: 1px solid var(--gold);
+      }
+      .narrator #narrator-status {
+        color: var(--cream-dim);
+        font-size: .88rem;
+        min-width: 92px;
+        text-align: center;
+      }
+
       /* ---------- mobile view ---------- */
       main { padding: 18px 14px 8px; }
       figure.panel {
@@ -342,6 +379,12 @@
           <button type="button" class="size-m" data-size="1.125rem" aria-pressed="true" aria-label="Medium text">A</button>
           <button type="button" class="size-l" data-size="1.3rem" aria-pressed="false" aria-label="Large text">A</button>
         </div>
+        <div class="narrator" role="group" aria-label="Page narration">
+          <button id="narrator-play" type="button">&#9654; Play narrator</button>
+          <button id="narrator-restart" class="secondary" type="button">&#8635; Restart</button>
+          <span id="narrator-status">Ready</span>
+          <audio id="narrator-audio" preload="none"></audio>
+        </div>
       </div>
 
       <main>
@@ -508,8 +551,59 @@
           pageImage(BOOK[n - 1]).catch(function () {});
         }
 
+
+        // Narrator: one MP3 per page, hosted with the game's audio on GitHub.
+        // The clip name derives from the current page file
+        // (../ch4-p14.html -> ch4-p14.mp3). Changing page stops and resets
+        // the player; switching Mobile/Original view on the same page does not.
+        var NARRATOR_BASE = 'https://ejyoungr-hash.github.io/remnant-audio/novel/';
+        var narratorAudio = document.getElementById('narrator-audio');
+        var narratorPlay = document.getElementById('narrator-play');
+        var narratorStatus = document.getElementById('narrator-status');
+        var narratorPageFile = null;
+        function narratorFmt(t) {
+          if (!isFinite(t)) return '0:00';
+          t = Math.floor(t);
+          var sec = t - Math.floor(t / 60) * 60;
+          return Math.floor(t / 60) + ':' + (sec < 10 ? '0' : '') + sec;
+        }
+        function resetNarrator(pg) {
+          if (narratorPageFile === pg.file) return;
+          narratorPageFile = pg.file;
+          narratorAudio.pause();
+          narratorAudio.src = NARRATOR_BASE + pg.file.replace('../', '').replace('.html', '.mp3');
+          narratorPlay.textContent = '\u25b6 Play narrator';
+          narratorStatus.textContent = 'Ready';
+        }
+        narratorPlay.addEventListener('click', function () {
+          if (narratorAudio.paused) { narratorAudio.play(); } else { narratorAudio.pause(); }
+        });
+        document.getElementById('narrator-restart').addEventListener('click', function () {
+          narratorAudio.currentTime = 0;
+          narratorAudio.play();
+        });
+        narratorAudio.addEventListener('play', function () { narratorPlay.textContent = '\u275a\u275a Pause narrator'; });
+        narratorAudio.addEventListener('pause', function () {
+          narratorPlay.textContent = narratorAudio.ended ? '\u25b6 Play again' : '\u25b6 Play narrator';
+        });
+        narratorAudio.addEventListener('timeupdate', function () {
+          narratorStatus.textContent = narratorFmt(narratorAudio.currentTime) + ' / ' + narratorFmt(narratorAudio.duration);
+        });
+        narratorAudio.addEventListener('loadedmetadata', function () {
+          if (narratorAudio.paused && narratorAudio.currentTime === 0) {
+            narratorStatus.textContent = 'Ready \u2014 ' + narratorFmt(narratorAudio.duration);
+          }
+        });
+        narratorAudio.addEventListener('ended', function () {
+          narratorStatus.textContent = 'Finished \u2014 ' + narratorFmt(narratorAudio.duration);
+        });
+        narratorAudio.addEventListener('error', function () {
+          narratorStatus.textContent = 'Narration could not load.';
+        });
+
         function render() {
           var pg = BOOK[state.page - 1];
+          resetNarrator(pg);
           var isMobile = state.view === 'mobile';
           document.body.setAttribute('data-view', state.view);
           viewMobile.hidden = !isMobile;
